@@ -1,6 +1,7 @@
 # region DATA AND ENUMS
 from enum import Enum, auto
 from collections import Counter
+
 import random
 import time
 class Role(Enum):
@@ -14,7 +15,7 @@ UNIT_DATA = {
                        "ability": "Harden Mud", "desc": "[START]: Gain spec HP for each teammate."},
         "Fat Rat": {"hp": 50, "atk": 3, "spd": 4, "spec": 10, "gold": 3, "rnd": 3, "tier": 1, "shop": 1,
                     "ability": "Filth", "desc": "[ROUND]: Every 3rd round gain spec HP."},
-        "Turtle": {"hp": 65, "atk": 2, "spd": 1, "spec": 12, "gold": 3, "rnd": 2, "tier": 1, "shop": 1,
+        "Turtle": {"hp": 65, "atk": 2, "spd": 1, "spec": 12, "gold": 3, "rnd": 3, "tier": 1, "shop": 1,
                    "ability": "Heal Self", "desc": "[ROUND]: Gain spec HP every 2 rounds."},
 
         "Golem": {"hp": 110, "atk": 8, "spd": 2, "spec": 15, "gold": 3, "tier": 2, "shop": 2, "rnd": 1,
@@ -27,7 +28,7 @@ UNIT_DATA = {
         "Rat King": {"hp": 220, "atk": 12, "spd": 6, "spec": 40, "gold": 3, "rnd": 1, "tier": 3, "shop": 3,
                      "ability": "Unite", "desc": "[START]: If 'Fat Rat' is in team, gain spec HP."},
         "King's Guard": {"hp": 250, "atk": 15, "spd": 4, "spec": 30, "gold": 3, "rnd": 1, "tier": 3, "shop": 3,
-                         "ability": "Heal Self", "desc": "[BULLY][OR][VICTIM]: Gain spec HP."},
+                         "ability": "Heal Self", "desc": "[VICTIM][OR][CHANCE]: Gain spec HP."},
         "STEVE": {"hp": 400, "atk": 10, "spd": 3, "spec": 50, "gold": 3, "rnd": 5, "tier": 3, "shop": 3,
                   "ability": "Heal Self", "desc": "[START][ROUND]: Heals for spec HP every 5 rounds."},
     },
@@ -36,22 +37,22 @@ UNIT_DATA = {
                         "ability": "Tick", "desc": "[START][ROUND]: Burn target for spec HP every 2 rounds."},
         "Pebble thrower": {"hp": 35, "atk": 10, "spd": 5, "spec": 12, "gold": 3, "rnd": 1, "tier": 1, "shop": 1,
                            "ability": "First Strike", "desc": "[START]: Strike a target before the fight begins."},
-        "Mouse": {"hp": 45, "atk": 5, "spd": 8, "spec": 6, "gold": 3, "rnd": 1, "tier": 1, "shop": 1,
+        "Mouse": {"hp": 45, "atk": 5, "spd": 8, "spec": 6, "gold": 3, "rnd": 2, "tier": 1, "shop": 1,
                   "ability": "Pack", "desc": "[ROUND]: Gain spec Atk for every unit with the same name."},
 
         "Jock": {"hp": 80, "atk": 18, "spd": 4, "spec": 10, "gold": 3, "rnd": 1, "tier": 2, "shop": 2,
-                 "ability": "Bolster", "desc": "[START][GOLIATH]: Gain spec Atk."},
+                 "ability": "Bolster", "desc": "[BULLY][GOLIATH]: Gain spec Atk."},
         "Archer": {"hp": 70, "atk": 22, "spd": 7, "spec": 15, "gold": 3, "rnd": 1, "tier": 2, "shop": 2,
-                   "ability": "Double Shot", "desc": "[START]: Shoot twice, second shot does bonus spec damage."},
-        "Wolf": {"hp": 90, "atk": 15, "spd": 6, "spec": 10, "gold": 3, "rnd": 1, "tier": 2, "shop": 2,
-                 "ability": "Pack", "desc": "[ROUND]: Gain spec Atk per unit with the same name."},
+                   "ability": "Double Shot", "desc": "[START]: Shoot twice, second shot does bonus spec damage, at the beginning of the battle."},
+        "Wolf": {"hp": 90, "atk": 15, "spd": 6, "spec": 10, "gold": 3, "rnd": 2, "tier": 2, "shop": 2,
+                 "ability": "Pack", "desc": "[ROUND]: Gain spec Atk per unit with the same name, every 2 rounds."},
 
         "Snake": {"hp": 140, "atk": 20, "spd": 9, "spec": 25, "gold": 3, "rnd": 2, "tier": 3, "shop": 3,
                   "ability": "Tick", "desc": "[START][ROUND]: Poison target for spec HP every 2 rounds."},
-        "King's Knight": {"hp": 160, "atk": 45, "spd": 7, "spec": 30, "gold": 3, "rnd": 1, "tier": 3, "shop": 3,
-                          "ability": "Unfair Fight", "desc": "[BULLY][OR][VICTIM]: Gain spec Atk."},
+        "King's Knight": {"hp": 160, "atk": 45, "spd": 7, "spec": 30, "gold": 3, "rnd": 2, "tier": 3, "shop": 3,
+                          "ability": "Unfair Fight", "desc": "[VICTIM][OR][CHANCE]: Gain spec Atk."},
         "Dragon": {"hp": 300, "atk": 35, "spd": 5, "spec": 50, "gold": 3, "rnd": 1, "tier": 3, "shop": 3,
-                   "ability": "Aura", "desc": "[START]: Cut all enemy health in half."},
+                   "ability": "Aura", "desc": "[START]: Cut all enemy health in half at the start of the battle."},
     }
 }
 
@@ -69,12 +70,19 @@ CUSTOM_TEAMS = {
     (Role.TANK, "Golem", 1),
 ],
 "final_boss": [
-        (Role.TANK, "STEVE", 3),          # The ultimate wall (lvl 3)
-        (Role.TANK, "King's Guard", 3),   # Massive self-healer (lvl 3)
-        (Role.DPS, "Dragon", 2),          # Turn 1: Halves player health (lvl 2)
-        (Role.DPS, "King's Knight", 3),   # High precision damage (lvl 3)
-        (Role.DPS, "Snake", 3)            # Constant poison pressure (lvl 3)
-    ],
+    (Role.TANK, "STEVE", 3),          # The ultimate wall (lvl 3)
+    (Role.TANK, "King's Guard", 3),   # Massive self-healer (lvl 3)
+    (Role.DPS, "Dragon", 2),          # Turn 1: Halves player health (lvl 2)
+    (Role.DPS, "King's Knight", 3),   # High precision damage (lvl 3)
+    (Role.DPS, "Snake", 3)            # Constant poison pressure (lvl 3)
+],
+"Dev_Team": [
+    (Role.TANK, "STEVE", 3),
+    (Role.TANK, "STEVE", 3),
+    (Role.TANK, "STEVE", 3),
+    (Role.DPS, "Dragon", 3),
+    (Role.DPS, "Dragon", 3)
+],
 }
 
 # endregion
@@ -83,7 +91,6 @@ class Unit:
     def __init__(self, role: Role, unit_name: str, tag= "Neutral"):
         # Look up the specific stats based on Role AND Name
         stats = UNIT_DATA[role].get(unit_name, {"hp": 10, "atk": 1, "spd": 5, "gold": 3, "rnd": 1, "spec": 0}) # Default stats if name not found
-
 
         self.name = unit_name
         self.role = role
@@ -103,9 +110,6 @@ class Unit:
         self.locked = False
         self.apply_level_stats()
 
-
-
-
     def apply_level_stats(self):
         if self.lvl > 1:
             # Using 1.5 multiplier per level
@@ -114,7 +118,7 @@ class Unit:
             self.atk += 5 * (self.lvl - 1)
 
         if self.tag == "MINI-BOSS":
-            self.max_hp *= 1.5
+            self.max_hp *= 1.25
             self.hp = self.max_hp
             self.atk += 5
 
@@ -127,18 +131,15 @@ class Unit:
         if not self.is_alive or not target.is_alive:
             return
 
-        damage = custom_dmg if custom_dmg is not None else self.atk
+        damage = custom_dmg if custom_dmg is not None else self.atk 
         target.hp -= damage
-        print(f"[{self.tag}]({self.lvl}) {self.name} hits [{target.tag}]({target.lvl}) {target.name} for {damage}! ({max(target.hp,0)}/{target.max_hp} HP left)")
+        print(f"[{self.tag}]({self.lvl}) {color.BOLD}{self.name}{color.END} hits [{target.tag}]({target.lvl}) {color.BOLD}{target.name}{color.END} for {color.RED}{damage}{color.END}! ({color.GREEN}{max(target.hp,0)}/{target.max_hp} HP left{color.END})")
 
         if target.hp <= 0:
             target.hp = 0
             target.is_alive = False
-            print(f"--- [{target.tag}] {target.name} has been defeated! ---")
+            print(f"--- [{target.tag}] {color.BOLD}{target.name}{color.END} has been {color.YELLOW}defeated{color.END}! ---")
             time.sleep(.3)
-
-
-
 
     def __repr__(self):
         status = "ALIVE" if self.is_alive else "DEAD"
@@ -149,73 +150,71 @@ def heal_self(user, target, friends, foes):
     # Uses spec as the healing amount
     heal_amt = user.spec
     user.hp = min(user.hp + heal_amt, user.max_hp)
-    print(f"✨ {user.name} heals for {heal_amt} HP! ({user.hp}/{user.max_hp})")
+    print(f"✨ [{user.tag}] {color.BOLD}{user.name}{color.END} heals for {color.GREEN}{heal_amt} HP{color.END}! ({color.GREEN}{user.hp}/{user.max_hp}{color.END} HP)")
 
 def harden_mud(user, target, friends, foes):
     # Gain 'spec' HP for each teammate
     bonus = (len(friends) - 1) * user.spec
     user.max_hp += bonus
     user.hp += bonus
-    print(f"🟫 {user.name} hardens mud! Gained {bonus} max HP from teammates.")
+    print(f"🟫 [{user.tag}] {color.BOLD}{user.name}{color.END} hardens mud! Gained {color.GREEN}{bonus} max HP{color.END} from teammates.")
 
 def filth_or_reinforce(user, target, friends, foes):
     # Flat HP boost based on spec
     user.max_hp += user.spec
     user.hp += user.spec
-    print(f"🛡️ {user.name} uses {user.ability} to gain {user.spec} max HP!")
+    print(f"🛡️ [{user.tag}] {color.BOLD}{user.name}{color.END} uses {color.PURPLE}{user.ability}{color.END} to gain {color.GREEN}{user.spec} max HP!{color.END}")
 
 def pack_logic(user, target, friends, foes):
     # Gain 'spec' Atk for every unit with the same name
     count = sum(1 for ally in friends if ally.name == user.name)
-    bonus = count * user.spec
+    bonus = count * user.spec if count != 1 else 0
     user.atk += bonus
-    print(f"🐾 {user.name} pack bonus: +{bonus} ATK (Count: {count})!")
+    print(f"🐾 [{user.tag}] {color.BOLD}{user.name}{color.END} pack bonus: {color.RED}+{bonus} ATK{color.END} (Count: {count})!")
 
 def tick_damage(user, target, friends, foes):
     # Direct damage based on spec (Pebble Thrower, Snake, etc.)
     target.hp -= user.spec
-    print(f"💥 {user.name}'s {user.ability} deals {user.spec} direct damage to {target.name}!")
+    print(f"💥 [{user.tag}] {color.BOLD}{user.name}{color.END}'s {color.PURPLE}{user.ability}{color.END} deals {color.RED}{user.spec} direct damage{color.END} to [{target.tag}] {color.BOLD}{target.name}{color.END}!")
 
 def unite_logic(user, target, friends, foes):
     # Gain 'spec' HP if 'Fat Rat' is present
     if any(ally.name == "Fat Rat" for ally in friends):
         user.max_hp += user.spec
         user.hp += user.spec
-        print(f"👑 {user.name} unites with the Fat Rat for +{user.spec} HP!")
+        print(f"👑 [{user.tag}] {color.BOLD}{user.name}{color.END} unites with the Fat Rat for {color.GREEN}+{user.spec} HP{color.END}!")
 
 def stat_boost_ability(user, target, friends, foes):
     # Boost ATK by spec (Jock, Kings Knight, etc.)
     user.atk += user.spec
-    print(f"⚔️ {user.name} uses {user.ability} for +{user.spec} ATK!")
+    print(f"⚔️ [{user.tag}] {color.BOLD}{user.name}{color.END} uses {color.YELLOW}{user.ability}{color.END} for +{color.RED}{user.spec} ATK{color.END}!")
 
 def dragon_aura(user, target, friends, foes):
     # Spec acts as the percentage of health to REMOVE (e.g., 30 = 30% reduction)
-    print(f"🐲 {user.name} releases a terrifying Aura!")
+    print(f"🐲 [{user.tag}] {color.BOLD}{user.name}{color.END} releases a {color.PURPLE}terrifying Aura{color.END}!")
     multiplier = user.spec / 100
     for enemy in foes:
         dmg = int(enemy.hp * multiplier)
         enemy.hp = max(1, enemy.hp - dmg)
-        print(f"   {enemy.name} lost {dmg} HP!")
+        print(f"  [{enemy.tag}] {color.BOLD}{enemy.name}{color.END} lost {color.RED}{dmg}{color.END} {color.GREEN}HP{color.END}!")
 
 def double_shot(user, target, friends, foes):
-    print(f"🏹 {user.name} fires a Double Shot!")
+    print(f"🏹 [{user.tag}] {color.BOLD}{user.name}{color.END} fires a {color.PURPLE}Double Shot!{color.END}")
     user.attack(target) # Normal shot
     if target.is_alive:
         # Second shot uses 'spec' as bonus damage
         bonus_dmg = user.atk + user.spec
         user.attack(target, bonus_dmg)
 
-
-
 def group_heal(user, target, friends, foes):
     for ally in friends:
         if ally.is_alive:
             ally.hp = min(ally.hp + user.spec, ally.max_hp)
-    print(f"🌟 {user.name} healed the whole team for {user.spec}!")
+    print(f"🌟 [{user.tag}] {color.BOLD}{user.name}{color.END} healed the whole team for {color.BLUE}{user.spec}{color.END}!")
 
 def fireball(user, target, friends, foes):
     user.spec = int(user.atk * 1.5)
-    print(f"🔥 {user.name} casts {user.ability} on everyone!")
+    print(f"🔥 [{user.tag}] {color.BOLD}{user.name}{color.END} casts {color.YELLOW}{user.ability}{color.END} on everyone!")
     for enemy in foes:
         # Use the custom damage override!
         user.attack(enemy, user.spec)
@@ -260,6 +259,20 @@ TRIG_DESC = {
 
 }
 #endregion
+# region Colors
+class color:
+   PURPLE = '\033[95m'
+   CYAN = '\033[96m'
+   DARKCYAN = '\033[36m'
+   BLUE = '\033[94m'
+   GREEN = '\033[92m'
+   YELLOW = '\033[93m'
+   RED = '\033[91m'
+   BOLD = '\033[1m'
+   UNDERLINE = '\033[4m'
+   END = '\033[0m'
+
+#endregion
 class Autobattler:
     def __init__(self):
         self.gold = 0  # Starting gold
@@ -268,7 +281,7 @@ class Autobattler:
         self.shop_size = 3
         self.shop_options = self.spawn_team(self.shop_size, None)
         self.shop_tier = 1
-        self.upgrade_cost = 10
+        self.upgrade_cost = 1
 
 #region SUB_FUNCTIONS
     def spawn_single(self, tag="Neutral", tier=None, level=1):
@@ -309,7 +322,7 @@ class Autobattler:
         return [self.spawn_single(tag, tier=tier, level=level) for _ in range(size)]
 
     def team_up(self, player_team):
-        # 1. Count how many of each unit name is in the team
+        # Count how many of each unit name is in team
         counts = Counter((u.name, u.lvl) for u in player_team)
 
         for (name, lvl), count in counts.items():
@@ -317,19 +330,17 @@ class Autobattler:
                 print("\n")
                 print(f"Triple found! [{name}] Level {lvl} -> {lvl + 1}!!!")
 
-                # 2. Collect only units that match both Name and Level
+                # Collect only units that match both Name and Level
                 matches = [u for u in player_team if u.name == name and u.lvl == lvl]
 
-                # 3. Upgrade the first one's stats
+                # Upgrade the first one's stats
                 main_unit = matches[0]
                 main_unit.lvl += 1
                 main_unit.apply_level_stats()
-                # 4. Remove the other two from the original team list
+                # Remove the other two from the original team list
                 player_team.remove(matches[1])
                 player_team.remove(matches[2])
 
-                # Note: We stop after one upgrade to avoid list errors
-                # while looping, then the next shop turn catches others.
                 time.sleep(2)
                 print("\n")
                 break
@@ -342,7 +353,7 @@ class Autobattler:
                 break
             print("\n---SELL Menu---")
             for i, unit in enumerate(player_team, 1):
-                print(f"{i}. [lvl {unit.lvl}] {unit.name} is {unit.gold} gold!")
+                print(f"{i}. [lvl {unit.lvl}] {color.BOLD}{unit.name}{color.END} is {unit.gold} gold!")
             sell_choice = input(f"Select a unit to sell (0-{len(player_team)}): ")
             if not sell_choice.isdigit():
                 print("type a number")
@@ -364,7 +375,7 @@ class Autobattler:
             print("\n--INFO--")
             # Use target_unit instead of unit
             print(
-                f"lvl: {target_unit.lvl} \n{target_unit.name}: {target_unit.gold}g \nHP:{target_unit.hp} ATK:{target_unit.atk} \nAbility:{target_unit.ability} Special:{target_unit.spec} \nDescription:{target_unit.desc}")
+                f"lvl: {color.BLUE}{target_unit.lvl}{color.END} \n{color.BOLD}{target_unit.name}{color.END}: {color.YELLOW}{target_unit.gold}{color.END}g \nHP:{color.GREEN}{target_unit.hp}{color.END} ATK:{color.RED}{target_unit.atk}{color.END} \nAbility:{color.PURPLE}{target_unit.ability} \nPower:{color.CYAN}{target_unit.spec}{color.END} \nDescription:{target_unit.desc}")
 
             con_choice = input("Confirm?(y/n)").strip().lower()
             if con_choice == "y":
@@ -416,19 +427,17 @@ class Autobattler:
             if unit and unit.locked:
                 new_options.append(unit)
             else:
-                # 3. Spawn a fresh unit FROM THE FILTERED POOL
+                # Spawn a fresh unit FROM THE FILTERED POOL
                 role, name = random.choice(pool)
                 new_unit = Unit(role, name)
 
-                # 2. Check for "Bonus Level" chance
-                # Only if the unit's base tier is lower than your current shop tier
+                # Check for "Bonus Level" chance
                 unit_base_shop = UNIT_DATA[role][name]["shop"]
 
                 if unit_base_shop < self.shop_tier:
-                    chance = 0.15 + ((self.shop_tier - 1) * 0.05)  # Adjust percentages as needed
+                    chance = 0.15 + ((self.shop_tier - 1) * 0.05)
                     if random.random() < chance:
-                        # max(1, ...) prevent crashes on Shop Tier 1
-                        # randint(0, self.shop_tier - 1) allows Level 1 units to still appear
+
                         new_unit.lvl = 1 + random.randint(0, max(0, self.shop_tier - 2))
                         new_unit.apply_level_stats()
                 new_options.append(new_unit)
@@ -439,15 +448,15 @@ class Autobattler:
             self.gold -= self.upgrade_cost
             self.shop_tier += 1
             self.upgrade_cost += 5  # Each level gets more expensive
-            print(f"⏫ Shop Upgraded to Tier {self.shop_tier}!")
+            print(f"⏫ Shop Upgraded to Tier {color.PURPLE}{self.shop_tier}{color.END}!")
             time.sleep(.3)
         else:
-            print("Not enough gold to upgrade!")
+            print(f"Not enough {color.YELLOW}gold{color.END} to upgrade!")
             time.sleep(.3)
 
     def refresh_shop(self, current_options):
         if self.gold < self.r_cost:
-            print("Not enough gold!")
+            print(f"Not enough {color.YELLOW}gold{color.END}!")
             time.sleep(.3)
             return current_options
 
@@ -455,7 +464,7 @@ class Autobattler:
         self.r_cost += 1
         new_options = self.auto_restock(current_options)
 
-        print("Shop Refreshed! Locked units stayed.")
+        print(f"{color.BOLD}Shop Refreshed{color.END}! Locked units stayed.")
         return new_options
 
     def buy_unit(self, idx, p_team):
@@ -465,11 +474,10 @@ class Autobattler:
             bought_unit = self.shop_options[idx - 1]
             self.gold -= bought_unit.gold
 
-            # Tagging Logic (Simple 1-liner)
             bought_unit.tag = p_team[0].tag if p_team else "Player"
             p_team.append(bought_unit)
-            print(f"Purchased {bought_unit.name}! for {bought_unit.gold}, {self.gold} gold remaining")
-            print(f"your team is {len(p_team)} people strong!")
+            print(f"Purchased {color.BOLD}{bought_unit.name}{color.END}! for {color.YELLOW}{bought_unit.gold}{color.END}, {color.YELLOW}{self.gold} gold{color.END} remaining")
+            print(f"your team is {color.BOLD}{len(p_team)}{color.END} people strong!")
             self.shop_options[idx - 1] = None
             time.sleep(2)
 
@@ -483,7 +491,7 @@ class Autobattler:
             print("3 same level UNITS = 1 Stronger UNIT")
             info_choice = input(f"when you're done enter 0: ")
             if not info_choice.isdigit():
-                print("type 0")
+                print("type 0 😠 ")
                 time.sleep(.3)
 
                 continue
@@ -500,27 +508,27 @@ class Autobattler:
 
     @staticmethod
     def intro():
-        print(" --WELCOME TO AUTO-RUMBLE!!!-- ")
+        print(f" --{color.BOLD}WELCOME TO AUTO-RUMBLE{color.END}!!!-- ")
         time.sleep(.6)
-        print("\n --YOUR TASK IS TO DEFEAT THE BOSS AT LEVEL 30!!!-- ")
+        print(f"\n --YOUR TASK IS TO {color.PURPLE}DEFEAT THE BOSS{color.END} AT {color.BOLD}LEVEL 30{color.END}!!!-- ")
         time.sleep(2)
-        print("\n --YOU'LL ENTER THE SHOP WITH 3 UNITS!!!-- ")
+        print(f"\n --YOU'LL ENTER THE SHOP WITH {color.BOLD}3{color.END} UNITS!!!-- ")
         time.sleep(1.6)
-        print("\n --BUY MORE TO PREPARE!!!-- ")
+        print(f"\n --{color.BOLD}BUY MORE TO PREPARE{color.END}!!!-- ")
         time.sleep(1)
-        print("\n --GOOD LUCK!!!-- ")
+        print(f"\n --{color.BOLD}GOOD LUCK{color.END}!!!-- ")
         time.sleep(.6)
 
     @staticmethod
     def battle_intro(player_team, enemy_team):
         print("\n [PLAYER TEAM]")
         for unit in player_team:
-            print(f"[{unit.tag}] (lvl:{unit.lvl}) {unit.name}: hp: {unit.hp} atk: {unit.atk}")
+            print(f"[{color.GREEN}{unit.tag}{color.END}] (lvl:{unit.lvl}) {color.BOLD}{unit.name}{color.END}: hp: {color.GREEN}{unit.hp}{color.END} atk: {color.RED}{unit.atk}{color.END}")
             time.sleep(.3)
 
         print("\n [ENEMY TEAM]")
         for unit in enemy_team:
-            print(f"[{unit.tag}] (lvl:{unit.lvl}) {unit.name}: hp: {unit.hp} atk: {unit.atk}")
+            print(f"[{color.RED}{unit.tag}{color.END}] (lvl:{unit.lvl}) {color.BOLD}{unit.name}{color.END}: hp: {color.GREEN}{unit.hp}{color.END} atk: {color.RED}{unit.atk}{color.END}")
             time.sleep(.6)
 
     def start_abilities(self, player_team, enemy_team):
@@ -574,19 +582,19 @@ class Autobattler:
 
         while True:
 
-            #1self.team_up(player_team)
-            print(f"Welcome to the Shop(tier - {self.shop_tier}) - you have {self.gold} gold. {interest_notif}")
+            # self.team_up(player_team)
+            print(f"\n {color.BOLD}Welcome to the Shop{color.BOLD} ({color.PURPLE}tier - {self.shop_tier}{color.END}) - you have {color.YELLOW}{self.gold} gold{color.BOLD}{color.END}. {interest_notif}")
 
 
             for i, unit in enumerate(options, 1):
                 if unit:
-                    lock_status = "[L]" if unit.locked else ""
-                    print(f"{i}. lvl:{unit.lvl} {unit.name}{lock_status} cost {unit.gold} gold!")
+                    lock_status = f"{color.BOLD}[L]{color.END}" if unit.locked else ""
+                    print(f"{i}. lvl:{unit.lvl} {color.BOLD}{unit.name}{color.END}{lock_status} cost {color.YELLOW}{unit.gold} gold{color.END}!")
                 else:
-                    print(f"{i}. [ SOLD ]")
-            print(f"{len(player_team)} is the current team size!")
-                #strip removes spaces and lower makes uppercase into lowercase.
-            choice = input(f"Buy(1-{self.shop_size}),(S)ell,(L)ock,(U)pgrade:{self.upgrade_cost},(R)eroll:{self.r_cost},(I)nfo, or (0) Exit: ").strip().lower()
+                    print(f"{i}. {color.BOLD}[ SOLD ]{color.END}")
+            print(f"{color.BOLD}{len(player_team)}{color.END} is the current team size!")
+
+            choice = input(f"{color.BOLD}Buy{color.END}({color.BOLD}1-{self.shop_size}{color.END}),({color.BOLD}S{color.END})ell,({color.BOLD}L{color.END})ock,({color.BOLD}U{color.END})pgrade:{self.upgrade_cost},({color.BOLD}R{color.END})eroll:{self.r_cost},({color.BOLD}I{color.END})nfo, or ({color.BOLD}0{color.END}) Exit: ").strip().lower()
 
 
 
@@ -594,7 +602,7 @@ class Autobattler:
                 self.sell_shop(player_team)
                 continue
             elif choice == "l":
-                idx_input = input(f"Which slot to lock/unlock? (1-{self.shop_size}): ")
+                idx_input = input(f"Which slot to {color.BOLD}lock/unlock{color.END}? (1-{self.shop_size}): ")
 
                 if idx_input.isdigit():
                     idx = int(idx_input)
@@ -624,42 +632,46 @@ class Autobattler:
                 self.info_shop()
                 continue
 
-            # 2. Check for Invalid Input (Guard)
+            # Check for Invalid Input (Guard)
             elif not choice.isdigit():
-                print("type a number bruh")
+                print(f"{color.BOLD}Type a valid number bruh{color.BOLD}")
                 time.sleep(.3)
-
                 continue
+
             idx = int(choice)
             if idx == 0:
-                print("Good bye!")
+                print(f"{color.BOLD}Good bye!{color.END}")
                 time.sleep(1)
                 break  # Player chose to leave
+
             if not (idx <= len(options)):
-                print("Invalid choice!")
+                print(f"{color.BOLD}Invalid choice!{color.END}")
                 time.sleep(.3)
                 continue
-                # 1. Check for Team Full (Guard)
+
+                # Check for Team Full (Guard)
             if len(player_team) >= max_size:
-                print("Team full! Sell someone first.")
-                time.sleep(2)
-                continue
-            # 3. Check for Gold (Guard)
-            unit_to_buy = options[idx - 1]
-            if unit_to_buy is None:
-                print("That slot is empty!")
-                time.sleep(.3)
-                continue
-            if self.gold < unit_to_buy.gold:
-                print("Not enough gold!")
+                print(f"{color.BOLD}Team full{color.END}! Sell someone first.")
                 time.sleep(2)
                 continue
 
-            # --- SUCCESS LOGIC (The "Clean" Part) ---
+            # Check for Gold (Guard)
+            unit_to_buy = options[idx - 1]
+            if unit_to_buy is None:
+                print(f"{color.BOLD}That slot is empty!{color.END}")
+                time.sleep(.3)
+                continue
+
+            if self.gold < unit_to_buy.gold:
+                print(f"{color.BOLD}Not enough {color.YELLOW}gold{color.END}!{color.END}")
+                time.sleep(2)
+                continue
+
+            # --- SUCCESS LOGIC ---
             print("\n")
             print("--INFO--")
             print(f"LVL:{unit_to_buy.lvl} {unit_to_buy.name}: {unit_to_buy.gold}g \nHP:{unit_to_buy.hp} ATK:{unit_to_buy.atk} \nAbility:{unit_to_buy.ability} Special:{unit_to_buy.spec} \nDescription:{unit_to_buy.desc}")
-            con_choice = input("Confirm?(y/n)").strip().lower()
+            con_choice = input(f"Confirm?({color.BOLD}y/n{color.END})").strip().lower()
             if con_choice == "y":
                 self.buy_unit(idx, player_team)
                 self.team_up(player_team)
@@ -669,19 +681,16 @@ class Autobattler:
                 print("Invalid choice!")
                 continue
 
-
-
     def run_battle(self, player_team, enemy_team):
         print("\n--- INITIATING... ---")
         self.battle_intro(player_team, enemy_team)
-        print("\n--- BATTLE START! ---")
+        print(f"\n--- {color.BOLD}BATTLE START!{color.END} ---")
         self.start_abilities(player_team,enemy_team)
-
 
         round_count = 1
 
         while any(u.is_alive for u in player_team) and any(u.is_alive for u in enemy_team):
-            print(f"\n--- ROUND {round_count} ---")
+            print(f"\n--- {color.BOLD}ROUND {round_count}{color.END} ---")
 
             # Determine turn order for this round
             turn_order = self.speed_sort(player_team, enemy_team)
@@ -701,9 +710,6 @@ class Autobattler:
                 ability_func = ABILITY_MAP.get(attacker.ability)
                 ability_trigger = self.check_ability(attacker, target, round_count)
 
-
-
-                    # Execute the Result
                 if ability_trigger and ability_func:
                     ability_func(attacker, target, living_allies, living_targets)
                     time.sleep(1.5)
@@ -713,14 +719,13 @@ class Autobattler:
                     time.sleep(0.7)
 
             round_count += 1
-            if round_count > 100: break  # Safety break to prevent infinite loops
+            if round_count > 100: break
 
-        # Final Result
         if any(u.is_alive for u in player_team):
-            print("\nVICTORY! Your team won.")
+            print(f"\n{color.YELLOW}VICTORY{color.END}! Your team won.")
             return True
         else:
-            print("\nDEFEAT! The enemies were too strong.")
+            print(f"\n{color.BLUE}DEFEAT!{color.END} The enemies were too strong.")
             return False
 # endregion
 
@@ -729,30 +734,60 @@ class Autobattler:
 game = Autobattler()
 fight = game.run_battle
 spawn = game.spawn_team
-player_active = True
-player = spawn(3, "HERO")
-
+player_active = str(input(f"Start the game? ({color.BOLD}y/n{color.END}): "))
+player_alive = False
 wins = 0
-while player_active:
-    ##game.intro()
+
+if player_active == "y":
+    player_alive = True
+    player = spawn(3, f"{color.GREEN}PLAYER{color.END}", tier=1)
+elif  player_active == "67":   
+    player = spawn(tag="DEV", custom_team=CUSTOM_TEAMS["Dev_Team"])
+    player_alive = True
+else:
+    print("I see how it is... ")
+    while True:
+        print("😭")
+        time.sleep(.5)  
+
+
+game.intro()
+
+while player_alive:
+
     game.shop_options = game.auto_restock(game.shop_options)
     game.open_shop(player)
     current_tier = min((wins // 5) + 1, 4)  # Increases tier every 5 wins
+
     # --- ENEMY SPAWNING LOGIC ---
     if wins + 1 == 30:
         # Final Boss Level
-        print("!!! FINAL BOSS CHALLENGE !!!")
-        enemy = spawn(tag="BOSS", custom_team=CUSTOM_TEAMS["final_boss"])
+        print(f"!!! {color.BOLD}FINAL BOSS CHALLENGE{color.END} !!!")
+        enemy = spawn(tag=f"{color.DARKCYAN}BOSS{color.END}", custom_team=CUSTOM_TEAMS["final_boss"])
     elif (wins + 1) % 5 == 0:
         # Mini-Boss every 5th stage (5, 10, 15, 20, 25)
-        print("!!! MINI-BOSS ENCOUNTER !!!")
-        enemy = spawn(random.randint(3, 5), tag="MINI-BOSS",)
+        print(f"!!! {color.BOLD}MINI-BOSS ENCOUNTER{color.END} !!!")
+        if wins < 8:
+            enemy = spawn(random.randint(3, 5), tier=1,tag=f"{color.CYAN}MINI-BOSS{color.END}",)
+        if wins < 16 and wins > 8:
+            enemy = spawn(random.randint(3, 5), tier=random.randint(1,2),tag=f"{color.CYAN}MINI-BOSS{color.END}",)
+        if wins < 24 and wins > 16:
+            enemy = spawn(random.randint(3, 5), tier=2,tag=f"{color.CYAN}MINI-BOSS{color.END}",) 
+        if wins > 24:
+            enemy = spawn(random.randint(3, 5), tier=random.randint(2,3),tag=f"{color.CYAN}MINI-BOSS{color.END}",)
     else:
         # Standard Random Battle
         lvl_diff = int(wins // 10) + 1
-        enemy = spawn(random.randint(1, 3), "EVIL", tier=current_tier,level=lvl_diff)
+        if wins < 8:
+            enemy = spawn(random.randint(1, 3), f"{color.RED}ENEMY{color.END}", tier=1,level=lvl_diff)
+        if wins < 16 and wins > 8:
+            enemy = spawn(random.randint(2, 4), f"{color.RED}ENEMY{color.END}", tier=random.randint(1,2),level=lvl_diff)
+        if wins < 24 and wins > 16:
+            enemy = spawn(random.randint(3, 5), f"{color.RED}ENEMY{color.END}", tier=2,level=lvl_diff) 
+        if wins > 24:
+            enemy = spawn(random.randint(4, 5), f"{color.RED}ENEMY{color.END}", tier=random.randint(2,3),level=lvl_diff)
 
-    print(f"\n========== STAGE {wins + 1} ==========")
+    print(f"\n========== {color.BOLD}STAGE {wins + 1}{color.END} ==========")
     won_battle = fight(player, enemy)
 
     if won_battle:
@@ -761,11 +796,17 @@ while player_active:
 
         # Check for Game Victory
         if wins == 30:
-            print("\nCONGRATULATIONS! You defeated the Boss and won the game!")
-            player_active = False
+            print(f"\n{color.YELLOW}CONGRATULATIONS!{color.END} You defeated the Boss and won the game!")
+            player_alive = False
     else:
-        print(f"Game Over! You survived {wins} stages.")
-        player_active = False
+        count = 0
+        for unit in player:
+            count += 1
+        if count == 0:
+                print("Well... of course you lost, you sold everyone! \n")
+            
+        print(f"{color.RED}Game Over!{color.BOLD} You survived {wins} stages.{color.END}")
+        player_alive = False
 
 print("\n")
 # endregion
